@@ -135,6 +135,10 @@ void OrderBook::cancelOrder(int id){
 
 
 void OrderBook::modifyOrder(int id, double price, int quantity){
+    if(quantity == 0){
+        cancelOrder(id);
+        return;
+    }
     auto it = order_lookup.find(id);
     if (it == order_lookup.end()) return;
 

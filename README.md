@@ -232,10 +232,12 @@ std::unordered_map due to O(1) average time complexity when inserting or deletin
 
 ## Design Decisions
 - **Modify semantics**: A quantity decrease at the same price keeps queue priority, since it can't disadvantage orders behind it. A price change or size increase is a new commitment, so the order is cancelled and re-queued at the back, preventing traders from gaming their queue position.
+- **Modify to quantity 0 is a cancel**: This follows exchanges like Cboe and CME, which cancel an order when a modify leaves no open quantity. Negative quantities are rejected with an exception, and the resting order is left unchanged.
 - **Trades at the resting price**: Each trade executes at the price of the order already in the book, so an incoming buy lifts the ask and an incoming sell hits the bid.
 - **Duplicate IDs rejected**: Adding an order with an existing ID throws, keeping the lookup index consistent with the book.   
 - **Market orders extreme price**: Ensuring market orders are matched instantly to the highest bid/lowest ask depending on side, each market order's price was set at 0.0/std::numeric_limits<double>::max() to match orders using existing limit order infrastructure.
 - **First in first out ordering**: Following the practice set by real order books that use FIFO ordering to ensure fairness and protect traders who committed earlier therefore incentivizing liquidity provision.
+
 
 ## What I Would Build Next
 - **Lock based data structures**: Currently the engine has a vulnerability handling concurrent order submissions from multiple threads. In order to make the engine thread safe I would implement mutual exclusion to protect against data corruption in the book.

@@ -182,10 +182,21 @@ TEST_CASE("Modify that changes price moves the order to the back of the new leve
     REQUIRE(level.back().getId() == 1);
 }
 
-TEST_CASE("Invalid modify throws and leaves the resting order untouched") {
+TEST_CASE("Modify with 0 quantity cancels order") {
     OrderBook book;
     book.addLimitOrder(Order(1, 100.0, 5, Side::BUY));
-    REQUIRE_THROWS_AS(book.modifyOrder(1, 100.0, 0), std::invalid_argument);
+    book.addLimitOrder(Order(2, 101.0, 5, Side::BUY));
+    book.modifyOrder(1, 100.0, 0);
+    REQUIRE(book.getBidBook().count(100.0) == 0);
+    REQUIRE(book.getBidBook().begin()->first == 101.0);
+
+    REQUIRE_NOTHROW(book.addLimitOrder(Order(1, 50.0, 5, Side::BUY)));
+}
+
+TEST_CASE("Invalid modify with negative quantity throws and leaves the resting order untouched") {
+    OrderBook book;
+    book.addLimitOrder(Order(1, 100.0, 5, Side::BUY));
+    REQUIRE_THROWS_AS(book.modifyOrder(1, 100.0, -5), std::invalid_argument);
     REQUIRE(book.getBidBook().at(100.0).front().getQuantity() == 5);
 }
 
