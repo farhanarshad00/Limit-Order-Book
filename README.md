@@ -9,7 +9,7 @@ A C++17 limit order book matching engine implementing price-time priority for li
 - [x] Cancel — O(1) via iterator index
 - [x] Modify — quantity decreases keep queue priority; price changes and increases re-queue
 - [x] CSV trade logging
-- [x] Catch2 unit tests (24 tests)
+- [x] Catch2 unit tests (26 tests)
 - [x] CSV replay harness
 - [x] Throughput benchmark
 - [x] Per-order p50/p99 latency benchmark
@@ -214,7 +214,10 @@ Incoming Order
       |         price -> std::list<Order>
       |
       |-----> order_lookup (std::unordered_map)
-                order_id -> OrderLocation {side, list iterator, level iterator}
+      |         order_id -> OrderLocation {side, list iterator, level iterator}
+      |
+      |-----> matchOrders()
+                trades while best bid >= best ask, logging each trade
 
 ```
 **Note:** For cancel rows in the replay CSV, only the `id` 
@@ -234,6 +237,8 @@ std::unordered_map due to O(1) average time complexity when inserting or deletin
 - **Modify semantics**: A quantity decrease at the same price keeps queue priority, since it can't disadvantage orders behind it. A price change or size increase is a new commitment, so the order is cancelled and re-queued at the back, preventing traders from gaming their queue position.
 - **Modify to quantity 0 is a cancel**: This follows exchanges like Cboe and CME, which cancel an order when a modify leaves no open quantity. Negative quantities are rejected with an exception, and the resting order is left unchanged.
 - **Trades at the resting price**: Each trade executes at the price of the order already in the book, so an incoming buy lifts the ask and an incoming sell hits the bid.
+- **Automatic matching**: Matching orders is the exchange's responsibility, so the book does it as soon as an order is added instead of relying on the caller. Market orders and re-queued modifies go through the same path, so the book is never left crossed.
+- **Trade log set once**: The log is passed to the constructor as a pointer, so every trade a book makes goes to the same file. A book created without a log still matches, but records nothing.
 - **Duplicate IDs rejected**: Adding an order with an existing ID throws, keeping the lookup index consistent with the book.   
 - **Market orders extreme price**: Ensuring market orders are matched instantly to the highest bid/lowest ask depending on side, each market order's price was set at 0.0/std::numeric_limits<double>::max() to match orders using existing limit order infrastructure.
 - **First in first out ordering**: Following the practice set by real order books that use FIFO ordering to ensure fairness and protect traders who committed earlier therefore incentivizing liquidity provision.

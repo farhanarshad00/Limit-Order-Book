@@ -1,9 +1,8 @@
 #include "Replay.h"
-#include "OrderBook.h"
 #include <fstream>
 #include <sstream>
 
-void Replay::run(OrderBook& book,std::string filename,std::ofstream& tradelog){
+void Replay::run(OrderBook& book,std::string filename){
     std::ifstream file(filename);
 
     if (!file.is_open()) {
@@ -31,14 +30,12 @@ void Replay::run(OrderBook& book,std::string filename,std::ofstream& tradelog){
 
         if (type_str == "limit"){
             book.addLimitOrder(Order(id,price,qty,side));
-            book.matchOrders(tradelog);
         } else if (type_str == "market"){
-            book.addMarketOrder(Order(id,price,qty,side),tradelog);
+            book.addMarketOrder(Order(id,price,qty,side));
         } else if (type_str == "cancel"){
             book.cancelOrder(id);
         } else if (type_str == "modify"){
             book.modifyOrder(id,price,qty);
-            book.matchOrders(tradelog);  // a new price can cross the spread
         }
     }
 

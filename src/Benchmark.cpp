@@ -7,9 +7,9 @@
 #include <algorithm>
 
 void Benchmark::run(int n){
-    OrderBook book;
-    book.reserve(n);  
     std::ofstream devNull("/dev/null");
+    OrderBook book(&devNull);
+    book.reserve(n);  
     std::vector<long long> latencies;
     latencies.reserve(n);
 
@@ -22,7 +22,6 @@ void Benchmark::run(int n){
         auto opStart = std::chrono::steady_clock::now();
 
         book.addLimitOrder(Order(i,price,10,side));
-        book.matchOrders(devNull);
 
         auto opEnd = std::chrono::steady_clock::now();
         latencies.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(opEnd - opStart).count());

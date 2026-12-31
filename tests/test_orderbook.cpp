@@ -37,22 +37,18 @@ TEST_CASE("First In First Out Ordering ") {
 
 TEST_CASE("Full fill") {
     OrderBook book;
-    std::ofstream testlog;
     book.addLimitOrder(Order(1, 100.0, 5, Side::BUY));
     book.addLimitOrder(Order(2, 100.0, 5, Side::SELL));
 
-    book.matchOrders(testlog);
     REQUIRE(book.getBidBook().empty());
     REQUIRE(book.getAskBook().empty());
 }
 
 TEST_CASE("Partial fill") {
     OrderBook book;
-    std::ofstream testlog;
     book.addLimitOrder(Order(1, 100.0, 10, Side::BUY));
     book.addLimitOrder(Order(2, 100.0, 6, Side::SELL));
 
-    book.matchOrders(testlog);
     REQUIRE(book.getBidBook().at(100.0).front().getQuantity() == 4);
     REQUIRE(book.getAskBook().empty());
 }
@@ -81,27 +77,24 @@ TEST_CASE("Invalid quantity in order construction throws exception") {
 
 TEST_CASE("Market BUY filling against a resting ASK") {
     OrderBook book;
-    std::ofstream testlog;
     book.addLimitOrder(Order(1, 100.0, 5, Side::SELL));
-    book.addMarketOrder(Order(2,0,5,Side::BUY),testlog);
+    book.addMarketOrder(Order(2,0,5,Side::BUY));
     REQUIRE(book.getBidBook().empty());
     REQUIRE(book.getAskBook().empty());
 }
 
 TEST_CASE("Market SELL filling against a resting BID") {
     OrderBook book;
-    std::ofstream testlog;
     book.addLimitOrder(Order(1, 100.0, 5, Side::BUY));
-    book.addMarketOrder(Order(2,0,5,Side::SELL),testlog);
+    book.addMarketOrder(Order(2,0,5,Side::SELL));
     REQUIRE(book.getBidBook().empty());
     REQUIRE(book.getAskBook().empty());
 }
 
 TEST_CASE("Market BUY partially filling against a resting ASK leaving remaining quantity unfilled") {
     OrderBook book;
-    std::ofstream testlog;
     book.addLimitOrder(Order(1, 100.0, 5, Side::SELL));
-    book.addMarketOrder(Order(2,0,2,Side::BUY),testlog);
+    book.addMarketOrder(Order(2,0,2,Side::BUY));
     REQUIRE(book.getBidBook().empty());
     REQUIRE(book.getAskBook().at(100.0).front().getQuantity() == 3);
 }
@@ -152,10 +145,8 @@ TEST_CASE("Cancel from the middle of a level keeps time priority of the rest") {
 
 TEST_CASE("Cancel after a partial fill removes the remainder") {
     OrderBook book;
-    std::ofstream testlog;
     book.addLimitOrder(Order(1, 100.0, 10, Side::BUY));
     book.addLimitOrder(Order(2, 100.0, 4, Side::SELL));
-    book.matchOrders(testlog);
     book.cancelOrder(1);
     REQUIRE(book.getBidBook().empty());
     REQUIRE(book.getAskBook().empty());
@@ -220,10 +211,10 @@ static std::string firstTradePrice(const std::filesystem::path& path) {
 TEST_CASE("Market SELL trades at the resting bid's price") {
     auto path = std::filesystem::temp_directory_path() / "lob_market_sell_test.csv";
     {
-        OrderBook book;
         std::ofstream log(path);
+        OrderBook book(&log);
         book.addLimitOrder(Order(1, 100.0, 5, Side::BUY));
-        book.addMarketOrder(Order(2, 0, 5, Side::SELL), log);
+        book.addMarketOrder(Order(2, 0, 5, Side::SELL));
     }
     REQUIRE(firstTradePrice(path) == "100");
     std::filesystem::remove(path);
@@ -232,12 +223,24 @@ TEST_CASE("Market SELL trades at the resting bid's price") {
 TEST_CASE("Incoming buy trades at the resting ask's price") {
     auto path = std::filesystem::temp_directory_path() / "lob_limit_buy_test.csv";
     {
-        OrderBook book;
         std::ofstream log(path);
+        OrderBook book(&log);
         book.addLimitOrder(Order(1, 100.0, 5, Side::SELL));
         book.addLimitOrder(Order(2, 101.0, 5, Side::BUY));
-        book.matchOrders(log);
     }
     REQUIRE(firstTradePrice(path) == "100");
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("A later order doesn't change an earlier trade's price") {
+    auto path = std::filesystem::temp_directory_path() / "lob_later_order_test.csv";
+    {
+        std::ofstream log(path);
+        OrderBook book(&log);
+        book.addLimitOrder(Order(1, 101.0, 5, Side::BUY));
+        book.addLimitOrder(Order(2, 100.0, 5, Side::SELL));
+        book.addLimitOrder(Order(3, 99.0, 5, Side::BUY));
+    }
+    REQUIRE(firstTradePrice(path) == "101");
     std::filesystem::remove(path);
 }

@@ -6,7 +6,8 @@
 #include "Benchmark.h"
 
 int main() {
-    OrderBook book;
+    std::ofstream tradelog("trades.csv");
+    OrderBook book(&tradelog);
     
     // Adding Limit Orders
     book.addLimitOrder(Order(1, 50.25, 6, Side::BUY));
@@ -25,17 +26,16 @@ int main() {
     book.print();
 
     // Adding Market Order to buy 2 shares should leave order 6 with 1 share left
-    std::ofstream tradeLog("trades.csv");
-    book.addMarketOrder(Order(8, 0, 2, Side::BUY), tradeLog);
+    book.addMarketOrder(Order(8, 0, 2, Side::BUY));
     std::cout << "=== After Market Order ===" << std::endl;
     book.print();
 
     // Testing Replay Harness
     std::cout << "\n=== Replay ===" << std::endl;
-    OrderBook replayBook;
     std::ofstream replayLog("replay_trades.csv");
     replayLog << "timestamp,buy_id,sell_id,price,quantity\n";
-    Replay::run(replayBook, "../data/sample_orders.csv", replayLog);
+    OrderBook replayBook(&replayLog);
+    Replay::run(replayBook, "../data/sample_orders.csv");
     replayBook.print();
 
     // Testing Benchmark with 100,000 simulated orders

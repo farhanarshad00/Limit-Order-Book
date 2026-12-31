@@ -26,9 +26,10 @@ void OrderBook::addLimitOrder(const Order& order) {
         lookup_it->second =
             OrderLocation{Side::SELL, std::prev(level_it->second.end()), {}, level_it};
     }
+    matchOrders();
 }
 
-void OrderBook::addMarketOrder(const Order& order, std::ofstream& tradelog){
+void OrderBook::addMarketOrder(const Order& order){
     auto m_id = order.getId();
     auto m_quantity = order.getQuantity();
     auto m_side = order.getSide();
@@ -36,13 +37,11 @@ void OrderBook::addMarketOrder(const Order& order, std::ofstream& tradelog){
         auto m_price = std::numeric_limits<double>::max();
         Order marketOrder(m_id,m_price,m_quantity,m_side);
         addLimitOrder(marketOrder);
-        matchOrders(tradelog);
         cancelOrder(m_id);
     }else if(m_side == Side::SELL){
         auto m_price = 0.0;
         Order marketOrder(m_id,m_price,m_quantity,m_side);
         addLimitOrder(marketOrder);
-        matchOrders(tradelog);
         cancelOrder(m_id);
     }
 }
@@ -67,7 +66,7 @@ void OrderBook::print() const{
     }
 }
 
-void OrderBook::matchOrders(std::ofstream& tradeLog){
+void OrderBook::matchOrders(){
 
     while (!bid_book.empty() && !ask_book.empty()){
         if (bid_book.begin()->first >= ask_book.begin()->first){
@@ -81,7 +80,7 @@ void OrderBook::matchOrders(std::ofstream& tradeLog){
             double tradePrice = (last_added_side == Side::BUY)
                 ? ask_book.begin()->first
                 : bid_book.begin()->first;
-            logTrade(tradeLog, bestBid.getId(), bestAsk.getId(), tradePrice, tradedQty);
+            logTrade(bestBid.getId(), bestAsk.getId(), tradePrice, tradedQty);
 
             if(bestBid.getQuantity() == 0){
                 int bidId = bestBid.getId();
@@ -105,14 +104,16 @@ void OrderBook::matchOrders(std::ofstream& tradeLog){
     }
 }
 
-void OrderBook::logTrade(std::ofstream& tradeLog, int buyId, int sellId, double price, int quantity){
+void OrderBook::logTrade(int buyId, int sellId, double price, int quantity){
+    if(!m_tradelog){return;}
     auto now = std::chrono::system_clock::now();
     time_t t = std::chrono::system_clock::to_time_t(now);
     std::string timestamp = ctime(&t);
     timestamp.pop_back();  // remove newline
-    tradeLog << timestamp << "," << buyId << ","
+    *m_tradelog << timestamp << "," << buyId << ","
              << sellId << "," << price
              << "," << quantity << "\n";
+    
 }
 
 
