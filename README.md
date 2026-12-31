@@ -1,5 +1,6 @@
 # Limit-Order-Book
 
+[![tests](https://github.com/farhanarshad00/Limit-Order-Book/actions/workflows/tests.yml/badge.svg)](https://github.com/farhanarshad00/Limit-Order-Book/actions/workflows/tests.yml)
 
 A C++17 limit order book matching engine implementing price-time priority for limit orders, market orders, cancels, and modifies with iterator based O(1) order lookup and removal, CSV trade logging, and a replay harness.
 
@@ -10,6 +11,8 @@ A C++17 limit order book matching engine implementing price-time priority for li
 - [x] Modify — quantity decreases keep queue priority; price changes and increases re-queue
 - [x] CSV trade logging
 - [x] Catch2 unit tests (26 tests)
+- [x] GitHub Actions CI: builds and tests every push
+- [x] Docker support
 - [x] CSV replay harness
 - [x] Throughput benchmark
 - [x] Per-order p50/p99 latency benchmark
@@ -39,6 +42,21 @@ make
 ```
 
 Catch2 is fetched automatically by CMake on first build — no manual installation needed.
+
+## Run with Docker
+
+No compiler or CMake needed, only Docker.
+
+```bash
+docker build -t limit-order-book .
+docker run --rm limit-order-book
+```
+
+To run the tests instead:
+
+```bash
+docker run --rm limit-order-book ./tests
+```
 
 ## Benchmark Results
 
